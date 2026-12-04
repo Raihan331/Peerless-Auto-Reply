@@ -10,7 +10,6 @@ import org.json.JSONArray
 
 class AutoReplyService : NotificationListenerService() {
 
-    // শেষ কখন কাকে রিপ্লাই দেওয়া হয়েছে তা মনে রাখার জন্য
     private val lastReplyTime = HashMap<String, Long>()
     private val lastRepliedMessage = HashMap<String, String>()
 
@@ -18,7 +17,7 @@ class AutoReplyService : NotificationListenerService() {
         super.onNotificationPosted(sbn)
         if (sbn == null) return
 
-        // ১. সামারি নোটিফিকেশন বাদ দেওয়া (এটিই লুপের প্রধান কারণ)
+        // ১. সামারি নোটিফিকেশন বাদ দেওয়া
         if ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         // শুধু WhatsApp ও WhatsApp Business ধরবে
@@ -47,39 +46,46 @@ class AutoReplyService : NotificationListenerService() {
             return
         }
 
-        // ৪. বটের নিজের ডিফল্ট মেসেজ বা সেভ করা রিপ্লাইয়ের টেক্সট হলে রিপ্লাই দিবে না
         val defaultReply = "আসসালামু আলাইকুম! PEERLESS এ মেসেজ করার জন্য ধন্যবাদ। দাম জানতে লিখুন: price, hoco, delivery। একটু পরে আমরা রিপ্লাই দিচ্ছি।"
         if (message == defaultReply) return
+
+        // মেসেজ থেকে যতিচিহ্ন (?, !, ., ,) সরিয়ে পরিষ্কার টেক্সট তৈরি করা
+        val cleanMessage = message.lowercase().replace(Regex("[?!.,;:\\-_]"), " ")
 
         val rules = JSONArray(prefs.getString("rules", "[]") ?: "[]")
         var replyText: String? = null
 
         for (i in 0 until rules.length()) {
             val obj = rules.getJSONObject(i)
-            val keyword = obj.getString("keyword").trim()
+            val rawKeywords = obj.getString("keyword").trim()
             val savedReply = obj.getString("reply").trim()
 
-            // ইনকামিং মেসেজটি যদি বটের নিজের উত্তর হয়, তবে বাদ দিবে
+            // ইনকামিং মেসেজটি বটের নিজের উত্তর হলে বাদ দিবে
             if (message == savedReply) return
 
-            if (keyword.isNotEmpty() && message.lowercase().contains(keyword.lowercase())) {
-                replyText = savedReply
-                break
+            // কমা (,) দিয়ে একাধিক কিওয়ার্ড থাকলে প্রতিটি আলাদাভাবে চেক করবে
+            val keywordList = rawKeywords.split(",")
+            for (k in keywordList) {
+                val cleanKeyword = k.trim().lowercase()
+                if (cleanKeyword.isNotEmpty() && cleanMessage.contains(cleanKeyword)) {
+                    replyText = savedReply
+                    break
+                }
             }
+            if (replyText != null) break
         }
 
         if (replyText == null) {
             replyText = defaultReply
         }
 
-        // ৫. একই ইউজারকে একই মেসেজের রিপ্লাই বা ৫ সেকেন্ডের মধ্যে ডাবল রিপ্লাই বন্ধ করা
+        // ৪. ৫ সেকেন্ডের মধ্যে একই মেসেজের ডাবল রিপ্লাই বন্ধ করা
         val now = System.currentTimeMillis()
         val lastTime = lastReplyTime[sender] ?: 0L
         if (now - lastTime < 5000 && lastRepliedMessage[sender] == message) {
             return
         }
 
-        // রিপ্লাই পাঠানো
         if (replyToNotification(notification, replyText)) {
             lastReplyTime[sender] = now
             lastRepliedMessage[sender] = message
