@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Signed Android APK
 
 on:
   push:
@@ -26,8 +26,28 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Generate Release Keystore and Sign APK
+        run: |
+          mkdir -p output_bundle
+          keytool -genkeypair -v \
+            -keystore output_bundle/release.keystore \
+            -alias peerlessautoreplykey906 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass peerlessautoreply9906 -keypass peerlessautoreply906 \
+            -dname "CN=PEERLESS, OU=Dev, O=PEERLESS, L=Dhaka, ST=Dhaka, C=BD"
+
+          cp app/build/outputs/apk/debug/app-debug.apk output_bundle/Peerless-Auto-Reply-signed.apk
+
+          BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BUILD_TOOLS_DIR/apksigner sign \
+            --ks output_bundle/release.keystore \
+            --ks-key-alias peerlessautoreplykey906 \
+            --ks-pass pass:peerlessautoreply906 \
+            --key-pass pass:peerlessautoreply906 \
+            output_bundle/Peerless-Auto-Reply-signed.apk
+
+      - name: Upload APK and Keystore ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Peerless-Auto-Reply-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Peerless-Auto-Reply-With-Keystore
+          path: output_bundle/
