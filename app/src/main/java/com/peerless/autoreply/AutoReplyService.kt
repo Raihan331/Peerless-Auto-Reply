@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.RemoteInput
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -12,6 +14,7 @@ class AutoReplyService : NotificationListenerService() {
 
     private val lastReplyTime = HashMap<String, Long>()
     private val lastRepliedMessage = HashMap<String, String>()
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
@@ -35,18 +38,22 @@ class AutoReplyService : NotificationListenerService() {
         val sender = extras.getString(Notification.EXTRA_TITLE)?.trim() ?: return
         val message = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: return
 
-        // ৩. অপ্রয়োজনীয় নোটিফিকেশন, গ্রুপ এবং নিজের মেসেজ ফিল্টার করা
+        // ৩. অপ্রয়োজনীয় নোটিফিকেশন ও নিজের মেসেজ ফিল্টার করা
         if (sender.equals("WhatsApp", ignoreCase = true) ||
             sender.equals("WhatsApp Business", ignoreCase = true) ||
             sender.equals("You", ignoreCase = true) ||
             message.startsWith("You:") ||
             message.contains("new messages") ||
-            message.contains("unread messages") ||
-            sender.contains(":")) {
+            message.contains("unread messages")) {
             return
         }
 
-        // মেসেজ থেকে যতিচিহ্ন (?, !, ., ,) সরিয়ে পরিষ্কার টেক্সট তৈরি করা
+        // ৪. গ্রুপ মেসেজ ফিল্টার (Settings অনুযায়ী)
+        val isGroup = sender.contains(":")
+        val replyGroups = prefs.getBoolean("reply_groups", false)
+        if (isGroup && !replyGroups) return
+
+        // মেসেজ পরিষ্কার করা
         val cleanMessage = message.lowercase().replace(Regex("[?!.,;:\\-_]"), " ")
 
         val rules = JSONArray(prefs.getString("rules", "[]") ?: "[]")
@@ -57,10 +64,8 @@ class AutoReplyService : NotificationListenerService() {
             val rawKeywords = obj.getString("keyword").trim()
             val savedReply = obj.getString("reply").trim()
 
-            // ইনকামিং মেসেজটি বটের নিজের উত্তর হলে বাদ দিবে
             if (message == savedReply) return
 
-            // কমা (,) দিয়ে একাধিক কিওয়ার্ড থাকলে প্রতিটি আলাদাভাবে চেক করবে
             val keywordList = rawKeywords.split(",")
             for (k in keywordList) {
                 val cleanKeyword = k.trim().lowercase()
@@ -72,20 +77,27 @@ class AutoReplyService : NotificationListenerService() {
             if (replyText != null) break
         }
 
-        // ৪. কোনো Keyword না মিললে কোনো রিপ্লাই দিবে না (এখানেই থেমে যাবে)
+        // কোনো Keyword না মিললে রিপ্লাই দিবে না
         if (replyText == null) return
 
-        // ৫. ৫ সেকেন্ডের মধ্যে একই মেসেজের ডাবল রিপ্লাই বন্ধ করা
+        // ৫. ডাবল রিপ্লাই বন্ধ করা
         val now = System.currentTimeMillis()
         val lastTime = lastReplyTime[sender] ?: 0L
         if (now - lastTime < 5000 && lastRepliedMessage[sender] == message) {
             return
         }
 
-        if (replyToNotification(notification, replyText)) {
-            lastReplyTime[sender] = now
-            lastRepliedMessage[sender] = message
-        }
+        lastReplyTime[sender] = now
+        lastRepliedMessage[sender] = message
+
+        // ৬. Settings অনুযায়ী নির্দিষ্ট সময় (Delay) পর রিপ্লাই পাঠানো
+        val delaySeconds = prefs.getInt("reply_delay", 2)
+        val delayMillis = (delaySeconds * 1000L).coerceAtLeast(0L)
+        val finalReply = replyText
+
+        handler.postDelayed({
+            replyToNotification(notification, finalReply)
+        }, delayMillis)
     }
 
     private fun replyToNotification(notification: Notification, reply: String): Boolean {
