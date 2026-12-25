@@ -26,22 +26,32 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug
 
-      - name: Sign APK using Repository Keystore and Secrets
+      - name: Decode Keystore from Secrets and Sign APK
         env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p output_bundle
+
+          # Secrets থেকে Base64 ডিকোড করে release.keystore তৈরি করা
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+
+          # APK কপি করা
           cp app/build/outputs/apk/debug/app-debug.apk output_bundle/Peerless-Auto-Reply-signed.apk
 
+          # apksigner দিয়ে APK সাইন করা
           BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
           $BUILD_TOOLS_DIR/apksigner sign \
-            --ks app/release.keystore \
+            --ks release.keystore \
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass "pass:$KEYSTORE_PASSWORD" \
             --key-pass "pass:$KEY_PASSWORD" \
             output_bundle/Peerless-Auto-Reply-signed.apk
+
+          # অস্থায়ী keystore ফাইলটি মুছে ফেলা
+          rm -f release.keystore
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
