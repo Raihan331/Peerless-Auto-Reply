@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F5F5F5"
@@ -10,29 +11,51 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- হেডার বার (৩-ডট মেনুসহ) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#075E54"
-            android:orientation="vertical"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:padding="16dp"
             android:layout_marginBottom="15dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="PEERLESS Auto Reply"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:orientation="vertical">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PEERLESS Auto Reply"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Build By PEERLESS"
+                    android:textColor="#D9FDD3"
+                    android:textSize="13sp"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- ৩-ডট মেনু বাটন -->
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Powered by PEERLESS • Rayhan Mustakim"
-                android:textColor="#D9FDD3"
-                android:textSize="13sp"
-                android:layout_marginTop="4dp" />
+                android:id="@+id/btnThreeDot"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:text="⋮"
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true" />
         </LinearLayout>
 
         <Button
@@ -40,14 +63,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="1. Notification Permission দিন (ক্লিক করেন)" />
-
-        <Switch
-            android:id="@+id/switchOn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Bot ON / OFF"
-            android:checked="true"
-            android:layout_marginTop="15dp" />
 
         <EditText
             android:id="@+id/keywordInput"
@@ -65,7 +80,8 @@
             android:hint="Reply - যেমন: দাম ৳280"
             android:background="@android:drawable/edit_text"
             android:padding="12dp"
-            android:minLines="3" />
+            android:minLines="3"
+            android:layout_marginTop="6dp" />
 
         <Button
             android:id="@+id/btnAdd"
@@ -77,6 +93,7 @@
             android:layout_marginTop="10dp" />
 
         <TextView
+            android:id="@+id/tvRulesTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="আপনার নিয়মগুলা:"
@@ -92,9 +109,10 @@
             android:orientation="vertical" />
 
         <TextView
+            android:id="@+id/tvFooter"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="© PEERLESS | Developed by Rayhan Mustakim"
+            android:text="© Build By PEERLESS | Rayhan Mustakim"
             android:gravity="center"
             android:textColor="#777777"
             android:textSize="12sp"
