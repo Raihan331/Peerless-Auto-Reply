@@ -33,7 +33,7 @@ jobs:
             -keystore output_bundle/release.keystore \
             -alias peerlessautoreplykey906 \
             -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass peerlessautoreply9906 -keypass peerlessautoreply906 \
+            -storepass peerlessautoreply906 -keypass peerlessautoreply906 \
             -dname "CN=PEERLESS, OU=Dev, O=PEERLESS, L=Dhaka, ST=Dhaka, C=BD"
 
           cp app/build/outputs/apk/debug/app-debug.apk output_bundle/Peerless-Auto-Reply-signed.apk
