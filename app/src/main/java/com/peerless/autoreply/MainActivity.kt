@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -36,20 +35,20 @@ class MainActivity : AppCompatActivity() {
         val btnAdd: Button = findViewById(R.id.btnAdd)
         val btnPermission: Button = findViewById(R.id.btnPermission)
 
-        // ৩-ডট মেনুতে ক্লিক করলে Settings অপশন দেখাবে
+        // ৩-ডট মেনুতে ক্লিক করলে আলাদা SettingsActivity ওপেন হবে
         btnThreeDot.setOnClickListener { view ->
             val popup = PopupMenu(this, view)
             popup.menu.add(0, 1, 0, "Settings")
             popup.setOnMenuItemClickListener { item ->
                 if (item.itemId == 1) {
-                    showSettingsDialog()
+                    startActivity(Intent(this, SettingsActivity::class.java))
                     true
                 } else false
             }
             popup.show()
         }
 
-        // পারমিশন বাটন
+        // নোটিফিকেশন পারমিশন বাটন
         btnPermission.setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -73,83 +72,11 @@ class MainActivity : AppCompatActivity() {
         loadRules()
     }
 
-    private fun showSettingsDialog() {
-        val prefs = getSharedPreferences("bot", MODE_PRIVATE)
-        val isNight = prefs.getBoolean("night_mode", false)
-
-        val dialogLayout = LinearLayout(this)
-        dialogLayout.orientation = LinearLayout.VERTICAL
-        dialogLayout.setPadding(50, 35, 50, 20)
-
-        // ১. Bot ON / OFF সুইচ
-        val switchBot = Switch(this)
-        switchBot.text = "Bot ON / OFF"
-        switchBot.isChecked = prefs.getBoolean("enabled", true)
-        switchBot.textSize = 16f
-        switchBot.setPadding(0, 10, 0, 20)
-
-        // ২. Night Mode ON / OFF সুইচ
-        val switchNight = Switch(this)
-        switchNight.text = "নাইট মোড (Dark Mode)"
-        switchNight.isChecked = isNight
-        switchNight.textSize = 16f
-        switchNight.setPadding(0, 10, 0, 20)
-
-        // ৩. Group Message Reply ON / OFF সুইচ
-        val switchGroup = Switch(this)
-        switchGroup.text = "গ্রুপ মেসেজে রিপ্লাই দিবে"
-        switchGroup.isChecked = prefs.getBoolean("reply_groups", false)
-        switchGroup.textSize = 16f
-        switchGroup.setPadding(0, 10, 0, 20)
-
-        // ৪. রিপ্লাই ডিলে (কত সেকেন্ড পরে রিপ্লাই দিবে)
-        val tvDelayLabel = TextView(this)
-        tvDelayLabel.text = "রিপ্লাই ডিলে (সেকেন্ড):"
-        tvDelayLabel.textSize = 15f
-        tvDelayLabel.setPadding(0, 10, 0, 6)
-
-        val etDelay = EditText(this)
-        etDelay.inputType = InputType.TYPE_CLASS_NUMBER
-        etDelay.setText(prefs.getInt("reply_delay", 2).toString())
-        etDelay.hint = "যেমন: 0, 2, 5"
-
-        // ৫. অ্যাপের ভার্সন দেখানো
-        val versionName = try {
-            packageManager.getPackageInfo(packageName, 0).versionName
-        } catch (e: Exception) {
-            "1.0"
-        }
-        val tvVersion = TextView(this)
-        tvVersion.text = "\nApp Version: $versionName\nBuild By PEERLESS"
-        tvVersion.gravity = Gravity.CENTER
-        tvVersion.setTextColor(Color.GRAY)
-        tvVersion.textSize = 13f
-
-        dialogLayout.addView(switchBot)
-        dialogLayout.addView(switchNight)
-        dialogLayout.addView(switchGroup)
-        dialogLayout.addView(tvDelayLabel)
-        dialogLayout.addView(etDelay)
-        dialogLayout.addView(tvVersion)
-
-        AlertDialog.Builder(this)
-            .setTitle("Settings")
-            .setView(dialogLayout)
-            .setPositiveButton("Save") { _, _ ->
-                val delayVal = etDelay.text.toString().trim().toIntOrNull() ?: 0
-                prefs.edit()
-                    .putBoolean("enabled", switchBot.isChecked)
-                    .putBoolean("night_mode", switchNight.isChecked)
-                    .putBoolean("reply_groups", switchGroup.isChecked)
-                    .putInt("reply_delay", delayVal)
-                    .apply()
-
-                applyTheme()
-                loadRules()
-                Toast.makeText(this, "Settings সেভ হয়েছে!", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+    // Settings পেজ থেকে ব্যাক করে আসার সাথে সাথেই থিম ও লিস্ট আপডেট হবে
+    override fun onResume() {
+        super.onResume()
+        applyTheme()
+        loadRules()
     }
 
     private fun applyTheme() {
